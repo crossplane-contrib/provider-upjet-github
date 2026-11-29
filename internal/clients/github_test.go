@@ -11,6 +11,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/crossplane/crossplane-runtime/v2/pkg/resource"
+	"github.com/crossplane/crossplane-runtime/v2/pkg/resource/fake"
+	xpv2 "github.com/crossplane/crossplane/apis/v2/core/v2"
 	"github.com/crossplane/upjet/v2/pkg/terraform"
 )
 
@@ -139,4 +142,89 @@ func TestTFSetupCacheTTLOutlivedByToken(t *testing.T) {
 		t.Errorf("a Setup taken at the end of the TTL and held for %s outlives its %s token by %s; lower tfSetupCacheTTL",
 			tfSetupMaxHold, githubInstallationTokenLifetime, got-githubInstallationTokenLifetime)
 	}
+}
+
+// TestGetProviderConfigCacheNameErrors tests the error cases for unknown kinds and managed resource types
+func TestGetProviderConfigCacheNameErrors(t *testing.T) {
+	// Check error for nil references
+	if _, err := getProviderConfigCacheName(&fake.LegacyManaged{}); err == nil {
+		t.Error("getProviderConfigCacheName did not error when passed legacy resource with nil provider reference")
+	}
+
+	if _, err := getProviderConfigCacheName(&fake.ModernManaged{}); err == nil {
+		t.Error("getProviderConfigCacheName did not error when passed modern resource with nil provider reference")
+	}
+
+	pcr := fake.TypedProviderConfigReferencer{Ref: &xpv2.ProviderConfigReference{Name: "foo", Kind: "NotAProviderConfigActually"}}
+	if _, err := getProviderConfigCacheName(&fake.ModernManaged{TypedProviderConfigReferencer: pcr}); err == nil {
+		t.Error("getProviderConfigCacheName did not error when passed modern resource with unknown provider config kind")
+	}
+}
+
+// TestProviderConfigCacheNameNoCollisions verifies that users cannot accidentally or intentionally
+//
+//	create cache collision over namespace or kind boundaries
+func TestProviderConfigCacheNameNoCollisions(t *testing.T) {
+	// TODO: this would be a good use for a property based test that covers the full extent of input domain of names and namespaces in kubernetes
+	nsA := "foo"
+	nsB := "bar"
+	nameA := "baz"
+	nameB := "bay"
+
+	kindModernCluster := "ClusterProviderConfig"
+	kindModernNamespaced := "ProviderConfig"
+
+	LegacyPcrA := fake.LegacyProviderConfigReferencer{Ref: &xpv2.Reference{Name: nameA}}
+	LegacyPcrB := fake.LegacyProviderConfigReferencer{Ref: &xpv2.Reference{Name: nameB}}
+
+	ModernPcrNamespacedA := fake.TypedProviderConfigReferencer{Ref: &xpv2.ProviderConfigReference{Name: nameA, Kind: kindModernNamespaced}}
+	ModernPcrNamespacedB := fake.TypedProviderConfigReferencer{Ref: &xpv2.ProviderConfigReference{Name: nameB, Kind: kindModernNamespaced}}
+
+	ModernPcrClusterA := fake.TypedProviderConfigReferencer{Ref: &xpv2.ProviderConfigReference{Name: nameA, Kind: kindModernCluster}}
+	ModernPcrClusterB := fake.TypedProviderConfigReferencer{Ref: &xpv2.ProviderConfigReference{Name: nameB, Kind: kindModernCluster}}
+
+	// Name each distinct configuration for clearer error messages
+	type namedConfig struct {
+		name string
+		res  resource.Managed
+	}
+
+	resources := []namedConfig{
+		// Legacy references with distinct names
+		{"Legacy-A", &fake.LegacyManaged{LegacyProviderConfigReferencer: LegacyPcrA}},
+		{"Legacy-B", &fake.LegacyManaged{LegacyProviderConfigReferencer: LegacyPcrB}},
+
+		// Modern Cluster scoped with distinct names
+		{"Modern-Cluster-A", &fake.ModernManaged{TypedProviderConfigReferencer: ModernPcrClusterA}},
+		{"Modern-Cluster-B", &fake.ModernManaged{TypedProviderConfigReferencer: ModernPcrClusterB}},
+
+		// Moden Namespaced, with the same same pair of references duplicated to different namespaces on the object
+		// namespace A
+		{"Modern-Namespaced-A-A", &fake.ModernManaged{Namespace: nsA, TypedProviderConfigReferencer: ModernPcrNamespacedA}},
+		{"Modern-Namespaced-A-B", &fake.ModernManaged{Namespace: nsA, TypedProviderConfigReferencer: ModernPcrNamespacedB}},
+		// namespace B
+		{"Modern-Namespaced-B-A", &fake.ModernManaged{Namespace: nsB, TypedProviderConfigReferencer: ModernPcrNamespacedA}},
+		{"Modern-Namespaced-B-B", &fake.ModernManaged{Namespace: nsB, TypedProviderConfigReferencer: ModernPcrNamespacedB}},
+	}
+
+	// Check pairwise inequality of cache-keys
+
+	for idx, nc1 := range resources {
+		name1, err := getProviderConfigCacheName(nc1.res)
+		if err != nil {
+			t.Errorf("getProviderCacheCachename returned error for validly referenced resource %s: %v", nc1.name, err)
+		}
+		for _, nc2 := range resources[idx+1:] {
+
+			name2, err := getProviderConfigCacheName(nc2.res)
+			if err != nil {
+				t.Errorf("getProviderCacheCacheName returned error for validly referenced resource %s: %v", nc2.name, err)
+			}
+
+			if name1 == name2 {
+				t.Errorf("getProviderCacheCacheName returned colliding cache key '%s' for resources '%s' and %s", name1, nc1.name, nc2.name)
+			}
+		}
+	}
+
 }

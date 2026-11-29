@@ -7,6 +7,7 @@ package clients
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"sync"
 	"time"
 
@@ -175,7 +176,7 @@ func TerraformSetupBuilder(tfProvider *schema.Provider, l logging.Logger) terraf
 	var tfSetupLock sync.RWMutex
 	tfSetups := make(map[string]CachedTerraformSetup)
 	return func(ctx context.Context, client client.Client, mg resource.Managed) (terraform.Setup, error) {
-		configRefName, err := getProviderConfigName(mg)
+		configRefName, err := getProviderConfigCacheName(mg)
 		if err != nil {
 			return terraform.Setup{}, errors.Wrap(err, "cannot get provider config name")
 		}
@@ -290,12 +291,38 @@ func toSharedPCSpec(pc *clusterv1beta1.ProviderConfig) (*namespacedv1beta1.Provi
 	return &mSpec, err
 }
 
-func getProviderConfigName(mg resource.Managed) (string, error) {
+func getProviderConfigCacheName(mg resource.Managed) (string, error) {
+	// We need to distinguish between the different cases of ProviderConfigs more deeply than just by name, otherwise we get collisions on the cache, loading the wrong setup
 	switch managed := mg.(type) {
 	case resource.LegacyManaged: //nolint:staticcheck // cluster-scoped MRs are legacy
-		return managed.GetProviderConfigReference().Name, nil
+		pcr := managed.GetProviderConfigReference()
+
+		if pcr == nil {
+			return "", fmt.Errorf("legacy resource '%s/%s' had nil providerConfigRef. This should not happen unless CRD-level defaulting failed", managed.GetObjectKind(), managed.GetName())
+		}
+
+		return fmt.Sprintf("LegacyProviderConfig/%s", managed.GetProviderConfigReference().Name), nil
 	case resource.ModernManaged:
-		return managed.GetProviderConfigReference().Name, nil
+		// Modern managed resources can be either clusterwide or namespaced, depending on kind
+		// We need to distinguish both between clusterwide and namespaced resources with the same name, but also between namespaces
+		pcr := managed.GetProviderConfigReference()
+
+		if pcr == nil {
+			return "", fmt.Errorf("modern Resource '%s/%s/%s' had nil providerConfigRef. This should not happen unless CRD-level defaulting failed", managed.GetObjectKind(), managed.GetNamespace(), managed.GetName())
+		}
+
+		switch pcr.Kind {
+		case "ClusterProviderConfig":
+			return fmt.Sprintf("ClusterProviderConfig/%s", pcr.Name), nil
+
+		case "ProviderConfig":
+			return fmt.Sprintf("ProviderConfig/%s/%s", mg.GetNamespace(), pcr.Name), nil
+
+		default:
+			return "", fmt.Errorf("managed resource had unknown providerconfig kind: %s", pcr.Kind)
+
+		}
+
 	default:
 		return "", errors.New("resource is not a managed resource")
 	}
