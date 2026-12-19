@@ -94,7 +94,9 @@ func GetProvider(ctx context.Context) (*ujconfig.Provider, error) {
 	pc := ujconfig.NewProvider([]byte(providerSchema), resourcePrefix, modulePath, []byte(providerMetadata),
 		ujconfig.WithRootGroup("github.upbound.io"),
 		ujconfig.WithShortName("github"),
-		ujconfig.WithIncludeList(resourceList(cliReconciledExternalNameConfigs)),
+		// Every resource uses the no-fork client. IncludeList (the CLI-based one) must be
+		// emptied: it defaults to all resources, and upjet panics if a resource is in two lists.
+		ujconfig.WithIncludeList(nil),
 		ujconfig.WithTerraformPluginSDKIncludeList(resourceList(terraformPluginSDKExternalNameConfigs)),
 		ujconfig.WithFeaturesPackage("internal/features"),
 		ujconfig.WithReferenceInjectors([]ujconfig.ReferenceInjector{reference.NewInjector(modulePath)}),
