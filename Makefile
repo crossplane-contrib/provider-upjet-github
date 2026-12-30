@@ -13,9 +13,6 @@ TERRAFORM_VERSION_VALID := $(shell [ "$(TERRAFORM_VERSION)" = "`printf "$(TERRAF
 export TERRAFORM_PROVIDER_SOURCE ?= integrations/github
 export TERRAFORM_PROVIDER_REPO ?= https://github.com/integrations/terraform-provider-github
 export TERRAFORM_PROVIDER_VERSION ?= 6.13.0
-export TERRAFORM_PROVIDER_DOWNLOAD_NAME ?= terraform-provider-github
-export TERRAFORM_PROVIDER_DOWNLOAD_URL_PREFIX ?= https://releases.hashicorp.com/$(TERRAFORM_PROVIDER_DOWNLOAD_NAME)/$(TERRAFORM_PROVIDER_VERSION)
-export TERRAFORM_NATIVE_PROVIDER_BINARY ?= terraform-provider-github_v1.5.7
 export TERRAFORM_DOCS_PATH ?= docs/resources
 
 
@@ -54,12 +51,12 @@ GO_SUBDIRS += cmd internal apis
 # ====================================================================================
 # Setup Kubernetes tools
 
-KIND_VERSION = v0.31.0
+KIND_VERSION = v0.33.0
 UPTEST_VERSION = v2.2.0
 CRDDIFF_VERSION = v0.12.1
-CROSSPLANE_CLI_VERSION = v2.1.3
+CROSSPLANE_CLI_VERSION = v2.5.1
 # for e2e testing
-CROSSPLANE_VERSION = 2.1.3
+CROSSPLANE_VERSION = 2.5.0
 -include build/makelib/k8s_tools.mk
 
 # ====================================================================================
