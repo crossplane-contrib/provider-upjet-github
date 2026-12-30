@@ -4,7 +4,7 @@
   // The maximum number of PRs to be created in parallel
   "prConcurrentLimit": 5,
   // The branches renovate should target
-  "baseBranches": ["main"],
+  "baseBranchPatterns": ["main"],
   "ignorePaths": ["design/**"],
   "postUpdateOptions": ["gomodTidy"],
   // By default renovate will auto detect whether semantic commits have been used
@@ -18,7 +18,7 @@
       // Actions, taking it from the official Github repository.
       "customType": "regex",
       "description": "Bump Go version in workflows",
-      "fileMatch": ["^\\.github\\/workflows\\/[^/]+\\.ya?ml$"],
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/[^/]+\\.ya?ml$/"],
       "matchStrings": [
         "GO_VERSION: '(?<currentValue>.*?)'\\n"
       ],
@@ -30,7 +30,7 @@
       // any Github Actions, taking it from the official Github repository tags.
       "customType": "regex",
       "description": "Bump golangci-lint version in workflows",
-      "fileMatch": ["^\\.github\\/workflows\\/[^/]+\\.ya?ml$"],
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/[^/]+\\.ya?ml$/"],
       "matchStrings": [
         "GOLANGCI_VERSION: '(?<currentValue>.*?)'\\n"
       ],
@@ -42,7 +42,7 @@
       // any Github Actions, taking it from the official Github repository releases.
       "customType": "regex",
       "description": "Bump Docker Buildx version in workflows",
-      "fileMatch": ["^\\.github\\/workflows\\/[^/]+\\.ya?ml$"],
+      "managerFilePatterns": ["/^\\.github\\/workflows\\/[^/]+\\.ya?ml$/"],
       "matchStrings": [
         "DOCKER_BUILDX_VERSION: '(?<currentValue>.*?)'\\n"
       ],
@@ -54,7 +54,7 @@
       // the Makefile, taking it from the official Github repository releases.
       "customType": "regex",
       "description": "Bump golangci-lint version in the Makefile",
-      "fileMatch": ["^Makefile$", "^\\.github\\/workflows\\/[^/]+\\.ya?ml$"],
+      "managerFilePatterns": ["/^Makefile$/", "/^\\.github\\/workflows\\/[^/]+\\.ya?ml$/"],
       "matchStrings": ["GOLANGCILINT_VERSION \\??= (?<currentValue>.*?)\\n"],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "golangci/golangci-lint",
@@ -65,7 +65,7 @@
       // the Makefile, taking it from the official Github repository releases.
       "customType": "regex",
       "description": "Bump up CLI version in the Makefile",
-      "fileMatch": ["^Makefile$"],
+      "managerFilePatterns": ["/^Makefile$/"],
       "matchStrings": ["UP_VERSION \\??= (?<currentValue>.*?)\\n"],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "upbound/up"
@@ -75,7 +75,7 @@
       // the Makefile, taking it from the official Github repository releases.
       "customType": "regex",
       "description": "Bump Uptest version in the Makefile",
-      "fileMatch": ["^Makefile$"],
+      "managerFilePatterns": ["/^Makefile$/"],
       "matchStrings": ["UPTEST_VERSION \\??= (?<currentValue>.*?)\\n"],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "crossplane/uptest"
@@ -85,7 +85,7 @@
       // the Makefile, taking it from the official Github repository releases.
       "customType": "regex",
       "description": "Bump kind version in the Makefile",
-      "fileMatch": ["^Makefile$"],
+      "managerFilePatterns": ["/^Makefile$/"],
       "matchStrings": ["KIND_VERSION \\??= (?<currentValue>.*?)\\n"],
       "datasourceTemplate": "github-tags",
       "depNameTemplate": "kubernetes-sigs/kind"
@@ -95,7 +95,7 @@
       // the Makefile, taking it from the official Github repository releases.
       "customType": "regex",
       "description": "Bump Crossplane version in the Makefile",
-      "fileMatch": ["^Makefile$"],
+      "managerFilePatterns": ["/^Makefile$/"],
       "matchStrings": ["CROSSPLANE_VERSION \\??= (?<currentValue>.*?)\\n"],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "crossplane/crossplane",
@@ -106,7 +106,7 @@
       // the Makefile, taking it from the official Github repository releases.
       "customType": "regex",
       "description": "Bump Crossplane CLI version in the Makefile",
-      "fileMatch": ["^Makefile$"],
+      "managerFilePatterns": ["/^Makefile$/"],
       "matchStrings": ["CROSSPLANE_CLI_VERSION ??= (?<currentValue>.*?)\\n"],
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "crossplane/crossplane"
@@ -128,22 +128,21 @@
       "matchDatasources": ["go"],
       "groupName": "kubernetes patches",
       "matchUpdateTypes": ["patch", "digest"],
-      "matchPackagePrefixes": ["k8s.io", "sigs.k8s.io"]
+      "matchPackageNames": ["k8s.io{/,}**", "sigs.k8s.io{/,}**"]
     },
     {
       // We want dedicated PRs for each minor and major bumps to kubernetes related
       // dependencies.
       "matchDatasources": ["go"],
       "matchUpdateTypes": ["major", "minor"],
-      "matchPackagePrefixes": ["k8s.io", "sigs.k8s.io"]
+      "matchPackageNames": ["k8s.io{/,}**", "sigs.k8s.io{/,}**"]
     },
     {
       // We want dedicated PRs for each bump to non-kubernetes Go dependencies, but
       // only if there are known vulnerabilities in the current version.
       "matchDatasources": ["go"],
-      "matchPackagePatterns": ["*"],
+      "matchPackageNames": ["!k8s.io{/,}**", "!sigs.k8s.io{/,}**"],
       "enabled": false,
-      "excludePackagePrefixes": ["k8s.io", "sigs.k8s.io"],
       "matchUpdateTypes": ["major"]
     },
     {
@@ -151,9 +150,8 @@
       // dependencies, but only if there are known vulnerabilities in the current
       // version.
       "matchDatasources": ["go"],
-      "matchPackagePatterns": ["*"],
+      "matchPackageNames": ["!k8s.io{/,}**", "!sigs.k8s.io{/,}**"],
       "enabled": false,
-      "excludePackagePrefixes": ["k8s.io", "sigs.k8s.io"],
       "matchUpdateTypes": ["minor", "patch", "digest"],
       "groupName": "all non-major go dependencies"
     },
