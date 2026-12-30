@@ -120,6 +120,7 @@ func (tr *Repository) LateInitialize(attrs []byte) (bool, error) {
 	opts := []resource.GenericLateInitializerOption{resource.WithZeroValueJSONOmitEmptyFilter(resource.CNameWildcard)}
 	opts = append(opts, resource.WithNameFilter("DefaultBranch"))
 	opts = append(opts, resource.WithNameFilter("Private"))
+	opts = append(opts, resource.WithNameFilter("Topics"))
 
 	li := resource.NewGenericLateInitializer(opts...)
 	return li.LateInitialize(&tr.Spec.ForProvider, params)
