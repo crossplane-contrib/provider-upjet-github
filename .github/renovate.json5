@@ -107,9 +107,9 @@
       "customType": "regex",
       "description": "Bump Crossplane CLI version in the Makefile",
       "fileMatch": ["^Makefile$"],
-      "matchStrings": ["CROSSPLANE_CLI_VERSION ??= (?<currentValue>.*?)\\n"],
+      "matchStrings": ["CROSSPLANE_CLI_VERSION \\??= (?<currentValue>.*?)\\n"],
       "datasourceTemplate": "github-releases",
-      "depNameTemplate": "crossplane/crossplane"
+      "depNameTemplate": "crossplane/cli"
     }
   ],
   // PackageRules disabled below should be enabled in case of vulnerabilities
@@ -166,7 +166,7 @@
     },
     {
       // We want a single PR for bumping Crossplane and Crossplane CLI versions in CI
-      "matchDepNames": ["crossplane/crossplane"],
+      "matchDepNames": ["crossplane/crossplane", "crossplane/cli"],
       "groupName": "crossplane versions in CI",
       "groupSlug": "crossplane-in-ci"
     },
